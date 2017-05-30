@@ -17,7 +17,6 @@ There are a number of [bloom filter calculators](http://hur.st/bloomfilter?n=4&p
 I find that when constructing a filter I know the approximate number of items in the filter and an acceptable level of false positives, from this I calculate the number of bits in the filter and the number of hash functions.  
 
 ## Constructing a Bloom Filter 
-
 As noted above bloom filters are based on a number of hash functions (k).  The most common mechanism for creating the hash functions is to pick a hash function and then seed it the the values from 1 to k (or 0 to k-1) to generate k distinct hash functions.  This works well but is computationally expensive.  The Cassandra code had a comment in it (which I can no longer locate) that indicated that their experimental data showed that for hash functions that return 128 bits this could be split into 2 64-bit integer (long in Java) values.  Lets call them h1 and h2.  Now the calculation is:
 
     long hash = h1;
@@ -60,7 +59,28 @@ In most use cases we want to put the hashed items into some sort of container an
 The result is that the bucket Bloom Filter now contains the hash for the item.
 
 ## Determining if a Bloom Filter Contains Another Bloom Filter
-To determin if a bucket contains an item we simply perform a logical-and between the bucket Bloom Filter and the item Bloom Filter, if the result is the item bloom filter we have a match.  Using the Java BitSet we have to go a bit roundabout.
+To determin if a bucket contains an item we simply perform a logical-and between the bucket Bloom Filter and the item Bloom Filter, if the result is the item bloom filter we have a match.  Using the Java BitSet we have to go a bit roundabout since the BitSet logical methods modify the BitSet itself.
 
+    // assume configured above
+    BitSet bucketFilter
+    // assume configured above
+    List<Object> bucket;
+    // assume to be the filter we want to find.
+    BitSet itemFilter;
+    // clone the bucket filter so we can perform the check
+    BitSet cloneFilter = new BitSet(m);
+    cloneFilter.or( bucketFilter );
+    // do the test
+    cloneFilter.and( itemFilter );
+    if (itemFilter.equals(cloneFilter)) {
+        // the item might be in the bucket 
+        // scan the bucket for the object that created the filter or perform
+        // operations that are valid if the item is not in the bucket.
+    } else {
+        // the item is not in the bucket
+    }
+
+## Removing Items From a Bloom Filter
+The standard Bloom Filter does not have a simple mechanism for removing items.  The only solution is to recalculate the filter from the items in the bucket.  There are extensions to the standard Bloom Filter, like the Counting Bloom Filter, that do have such mechanisms but we are not going to address them here.
 
     
