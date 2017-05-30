@@ -41,7 +41,7 @@ To build the bloom filter we need a bit vector of size m (as noted above).  We g
 
 The bloom filter now contains the value for the item that was hashed.
 
-## Accumulating a Bloom Filters 
+## Accumulating Bloom Filters 
 In most use cases we want to put the hashed items into some sort of container and be able to quickly determine if an object is not in the container.  To do this simply perform a logical-or for the two filters and use the result for the container filter.
 
     // assume bucket filter is set above
