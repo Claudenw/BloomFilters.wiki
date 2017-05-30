@@ -16,3 +16,51 @@ There are a number of [bloom filter calculators](http://hur.st/bloomfilter?n=4&p
 
 I find that when constructing a filter I know the approximate number of items in the filter and an acceptable level of false positives, from this I calculate the number of bits in the filter and the number of hash functions.  
 
+## Constructing a Bloom Filter 
+
+As noted above bloom filters are based on a number of hash functions (k).  The most common mechanism for creating the hash functions is to pick a hash function and then seed it the the values from 1 to k (or 0 to k-1) to generate k distinct hash functions.  This works well but is computationally expensive.  The Cassandra code had a comment in it (which I can no longer locate) that indicated that their experimental data showed that for hash functions that return 128 bits this could be split into 2 64-bit integer (long in Java) values.  Lets call them h1 and h2.  Now the calculation is:
+
+    long hash = h1;
+    for (int i=0;i<k;i++) {
+        hash += (k*h2);
+        // use the hash here
+    }
+
+This process yields the necessary number of hash functions without the overhead of calling the hash calculation multiple times.
+
+To build the bloom filter we need a bit vector of size m (as noted above).  We generate k hashes and use each one to turn on one bit in the vector.  This can be achieved using the modulus function.  
+
+    BitSet bloomFilter = new BitSet(m);
+    // calculate the 128-bit hash and split into h1 and h2 as noted above
+    long hash = h1;
+    for (int i=o;i<k;i++) {
+        hash += (k*h2);
+        // take the modulus
+        int bitToSet = hash % m
+        bloomFilter.set( bitToSet );
+    }
+
+The bloom filter now contains the value for the item that was hashed.
+
+## Accumulating a Bloom Filters 
+In most use cases we want to put the hashed items into some sort of container and be able to quickly determine if an object is not in the container.  To do this simply perform a logical-or for the two filters and use the result for the container filter.
+
+    // assume bucket filter is set above
+    BitSet bucketFilter;
+    // assume bucket is set above
+    List<Object> bucket;
+    // assume itemFilter is generated as noted above
+    BitSet itemFilter;
+    // assume item is the object used to  generate itemFilter
+    Object item;
+    // add the object to the bucket
+    bucket.add( item );
+    bucketFilter.or( itemFilter );
+
+The result is that the bucket Bloom Filter now contains the hash for the item.
+
+## Determining if a Bloom Filter Contains Another Bloom Filter
+To determin if a bucket contains an item we simply perform a logical-and between the bucket Bloom Filter and the item Bloom Filter, if the result is the item bloom filter we have a match.  Using the Java BitSet we have to go a bit roundabout.
+
+
+    
