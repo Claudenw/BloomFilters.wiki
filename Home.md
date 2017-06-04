@@ -1,1 +1,1 @@
-Welcome to the BloomFilter wiki!
+This code is a collection of Bloom Filter tools in Java.
