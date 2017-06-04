@@ -40,7 +40,7 @@ This strategy works well if the nodes in the index have roughly the same overloa
 This index uses a B+Tree comprising pages with 256 buckets and having a depth equal to the number of bytes comprising the filter.  To insert a filter in the tree the filter is decomposed into bytes and each byte is used at each layer of the tree to determine which node to select once the leaf node is reached the object is inserted.  Searching the tree is performed much the same way except that a Bloom Filter match is performed for each byte held on the node.  if a match is found page is explored further.
 
 ### Limited Decomposed Filter 
-The decomposed filter suffers from the overhead of B+Tree searching as compared to the linear search of a list of filters, it is only more efficient when
+The decomposed filter suffers from the overhead of B+Tree searching as compared to the linear scan of a list of filters, it is only more efficient when
 
 **N > 2c * logbN**
 
@@ -48,13 +48,13 @@ When performing a search **c**, **b** and **N** are constant for the searches, *
 
 **h > w-log2(N/logbN)**
 
-So when **h > w-log2(N/logbN)** is true then the decomposed filter method is faster, otherwise the linear search is faster.
+So when **h > w-log2(N/logbN)** is true then the decomposed filter method is faster, otherwise the linear scan is faster.
 
 # Experimental Results
 > _The difference between theory and reality is that in theory there is no difference._
 > _– Anonymous_
 
-We created five (5) bloom filter indexes: linear, a Bloofi implementation, Decomposed, Hamming, and Limited Decomposed. In order to produce bloom filters that reflected real world data we used the <a href="http://download.geonames.org/export/dump/allCountries.zip">GeoNames all countries</a> text and extracted the name, feature_code, and country_code for each entry. These values then hashed 17 times using the 128 bit murmur3 hash algorithm and a key size of 72 bits to create a single bloom filter with the properties of n=3, p=1.0E-5, m=72 and k=17. The first million (10<sup>6</sup>) entries were used to create the population. From this one (1) in every one-thousand (1000) entries were sampled for later use.
+We created five (5) bloom filter indexes: Linear, a Bloofi implementation, Decomposed, Hamming, and Limited Decomposed. In order to produce bloom filters that reflected real world data we used the <a href="http://download.geonames.org/export/dump/allCountries.zip">GeoNames all countries</a> text and extracted the name, feature_code, and country_code for each entry. These values then hashed 17 times using the 128 bit murmur3 hash algorithm and a key size of 72 bits to create a single bloom filter with the properties of n=3, p=1.0E-5, m=72 and k=17. The first million (10<sup>6</sup>) entries were used to create the population. From this one (1) in every one-thousand (1000) entries were sampled for later use.
 
 We recognised that bloom filter queries will often be for subsets of the bloom filter data, so our tests look to query the data using a complete entry with all three (3) properties, a high cardinality fractional filter using only the GenNames provided name, and a low cardinality fractional filter using the GeoNames provided country code.
 
@@ -62,9 +62,9 @@ In addition we recognized that applications often merge multiple filters togethe
 
 Our test suite consisted of loading the index, and then querying it with the complete and both fractional filters constructed from the 1000 sampled entries. The tests were run five times and the average time in milliseconds taken. We constructed all of the data before running the tests. We only counted the number of entries returned so as to remove the overhead of creating or populating lists of entries. All attempts we made to restrict recorded activity to load times and query times only.
 
-We ran the test suites on indexes with populations of 10<sup>2</sup>, 10<sup>3</sup>, 10<sup>4</sup>, 10<sup>5</sup>, and 10<sup>6</sup> filters to get a complete picture of the performance characteristics of the various indexing strategies. Since we are only interested in how well the indexes perform relative to the linear search all times were subtracted from the linear times for the same search.
+We ran the test suites on indexes with populations of 10<sup>2</sup>, 10<sup>3</sup>, 10<sup>4</sup>, 10<sup>5</sup>, and 10<sup>6</sup> filters to get a complete picture of the performance characteristics of the various indexing strategies. Since we are only interested in how well the indexes perform relative to the linear scan all times were subtracted from the linear times for the same search.
 
-Our first statistical pass of the results was to average the runs across all the populations. In the table below we list the average results across the nine (9) densities, for each index type. The only index that performs better than linear on average is the Limited Decomposed index.
+Our first statistical pass of the results was to average the runs across all the populations. In the table below we list the average results across the nine (9) densities, for each index type. Lower is better, negative is best.
 
 <font size="smaller"><table>
 <tr><th></th><th>N →</th><th>100</th><th>1000</th><th>10000</th><th>100000</th><th>1000000</th><th>Avg</th></tr> 	
@@ -88,6 +88,8 @@ Our first statistical pass of the results was to average the runs across all the
 <tr><th></th><th>Decomposed</th><td>16.533</td><td>138.489</td><td>1156.489</td><td>13925.756</td><td>94352.711</td><td>21917.996</td></tr>	
 <tr><th></th><th>Bloofi</th><td>-0.100</td><td>3.300</td><td>48.800</td><td>1533.800</td><td>18872.400</td><td>4091.640</td></tr>	
 </table></font>
-Lower is better, negative is  best.
 
-We note that the Decomposed index works well when searching with complete filters but falls off for larger indexes and that Bloofi performs well in the 100 to 1000 filter index size though not when searching with high cardinality fractional filters. The Hamming search starts off close to linear and increases at a lower rate than Bloofi until the 10<sup>6</sup> tests.
+We note that the Limited Decomposed index is the only one that consistently performs better than a linear scan.  Bloofi performs well in the 100 to 1000 filter index size though not when searching with high cardinality fractional filters and in almost all cases is slower than linear scanning. 
+
+# Summary
+It is possible to create an index of bloom filters that performs better than a linear scan, but unless you are indexing millions of filters it is just as efficient and much easier to use a linear scan.
