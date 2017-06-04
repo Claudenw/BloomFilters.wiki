@@ -17,7 +17,13 @@ There are a number of [bloom filter calculators](http://hur.st/bloomfilter?n=4&p
 I find that when constructing a filter I know the approximate number of items in the filter and an acceptable level of false positives, from this I calculate the number of bits in the filter and the number of hash functions.  
 
 ## Constructing a Bloom Filter 
-As noted above bloom filters are based on a number of hash functions (k).  The most common mechanism for creating the hash functions is to pick a hash function and then seed it the the values from 1 to k (or 0 to k-1) to generate k distinct hash functions.  This works well but is computationally expensive.  The Cassandra code had a comment in it (which I can no longer locate) that indicated that their experimental data showed that for hash functions that return 128 bits this could be split into 2 64-bit integer (long in Java) values.  Lets call them h1 and h2.  Now the calculation is:
+As noted above bloom filters are based on a number of hash functions (k).  The most common mechanism for creating the hash functions is to pick a hash function and then seed it the the values from 1 to k (or 0 to k-1) to generate k distinct hash functions.  This works well but is computationally expensive.  
+
+### The Combinatorial Approach
+
+Adam Kirsch and Michael Mitzenmacher in their paper "<a href="https://www.eecs.harvard.edu/~michaelm/postscripts/tr-02-05.pdf">Building a Better Bloom Filter</a>" describe a technique for generating multiple hashes from a singe hash function code.  The Cassandra source code file <a href="https://github.com/apache/cassandra/blob/trunk/src/java/org/apache/cassandra/utils/BloomFilter.java">org.apache.cassandra.utils.BloomFilter.java</a> has a comment in it that states the combinatorial generation approach does prove to work in actual tests, and is obviously faster than performing further iterations of hashing. 
+
+The combinatorial generation works as follows: For hash functions that return 128 bits,split into two (2) 64-bit integer (long in Java) values.  Lets call them h1 and h2.  Now the calculation is:
 
     long hash = h1;
     for (int i=0;i<k;i++) {
