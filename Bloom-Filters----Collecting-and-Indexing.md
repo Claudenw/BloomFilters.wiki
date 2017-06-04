@@ -48,4 +48,22 @@ When performing a search **c**, **b** and **N** are constant for the searches, *
 
 **h > w-log2(N/logbN)**
 
-So when **h > w-log2(N/logbN)** is true then the B-Tree method is faster, otherwise the linear search is faster.
+So when **h > w-log2(N/logbN)** is true then the decomposed filter method is faster, otherwise the linear search is faster.
+
+# Experimental Results
+> _The difference between theory and reality is that in theory there is no difference._
+> _– Anonymous_
+
+We created five (5) bloom filter indexes: linear, a Bloofi implementation, Decomposed, Hamming, and Limited Decomposed. In order to produce bloom filters that reflected real world data we used the <a href="http://download.geonames.org/export/dump/allCountries.zip">GeoNames all countries</a> text and extracted the name, feature_code, and country_code for each entry. These values then hashed 17 times using the 128 bit murmur3 hash algorithm and a key size of 72 bits to create a single bloom filter with the properties of n=3, p=1.0E-5, m=72 and k=17. The first million 10<super>6</super>) entries were used to create the population. From this one (1) in every one-thousand (1000) entries were sampled for later use.
+
+We recognised that bloom filter queries will often be for subsets of the bloom filter data, so our tests look to query the data using a complete entry with all three (3) properties, a high cardinality fractional filter using only the GenNames provided name, and a low cardinality fractional filter using the GeoNames provided country code.
+
+In addition we recognized that applications often merge multiple filters together to create filters that represent entire sets of filters. To simulate this we constructed filters with densities from one (1) to nine (9). Where a density of one is a simple complete bloom filter constructed as described above, and a density of nine comprises nine simple filters “OR”ed together. In constructing the higher density filters no duplicate filters were used as there are slightly over 9 million entries in the GenNames data.
+
+Our test suite consisted of loading the index, and then querying it with the complete and both fractional filters constructed from the 1000 sampled entries. The tests were run five times and the average time in milliseconds taken. We constructed all of the data before running the tests. We only counted the number of entries returned so as to remove the overhead of creating or populating lists of entries. All attempts we made to restrict recorded activity to load times and query times only.
+
+We ran the test suites on indexes with populations of 10<super>2</super>, 10<super>3</super>, 10<super>4</super>, 10<super>5</super>, and 10<super>6</super> filters to get a complete picture of the performance characteristics of the various indexing strategies. Since we are only interested in how well the indexes perform relative to the linear search all times were subtracted from the linear times for the same search.
+
+Our first statistical pass of the results was to average the runs across all the populations. In the table below we list the average results across the nine (9) densities, for each index type. The only index that performs better than linear on average is the Limited Decomposed index.
+
+We note that the Decomposed index works well when searching with complete filters but falls off for larger indexes and that Bloofi performs well in the 100 to 1000 filter index size though not when searching with high cardinality fractional filters. The Hamming search starts off close to linear and increases at a lower rate than Bloofi until the 10<super>6</super> tests.
