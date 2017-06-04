@@ -65,12 +65,9 @@ Our test suite consisted of loading the index, and then querying it with the com
 We ran the test suites on indexes with populations of 10<sup>2</sup>, 10<sup>3</sup>, 10<sup>4</sup>, 10<sup>5</sup>, and 10<sup>6</sup> filters to get a complete picture of the performance characteristics of the various indexing strategies. Since we are only interested in how well the indexes perform relative to the linear search all times were subtracted from the linear times for the same search.
 
 Our first statistical pass of the results was to average the runs across all the populations. In the table below we list the average results across the nine (9) densities, for each index type. The only index that performs better than linear on average is the Limited Decomposed index.
+
 <table>
-<tr><th>Text</th></tr>
-<tr><td>yow</td></tr>
-</table>
-<table>
-<tr><th>	</th><th>N →</th><th>100</th><th>1000</th><th>10000</th><th>100000</th><th>1000000</th><th>Avg</th></tr> 	
+<tr><th></th><th>N →</th><th>100</th><th>1000</th><th>10000</th><th>100000</th><th>1000000</th><th>Avg</th></tr> 	
 <tr><th>Total</th><th>Limited</th><td>0.067</td><td>0.326</td><td>-2.044</td><td>-16.474</td><td>-54.111</td><td>-14.447</td></tr>	
 <tr><th></th><th>Hamming</th><td>0.667</td><td>0.644</td><td>6.281</td><td>205.881</td><td>23534.044</td><td>4749.504</td></tr>	
 <tr><th></th><th>Decomposed</th><td>12.644</td><td>93.341</td><td>738.711</td><td>7830.919</td><td>52721.793</td><td>12279.481</td></tr>
@@ -86,11 +83,10 @@ Our first statistical pass of the results was to average the runs across all the
 <tr><th></th><th>Decomposed</th><td>10.800</td><td>60.600</td><td>496.400</td><td>5439.400</td><td>38333.600</td><td>8868.160</td></tr>	
 <tr><th></th><th>Bloofi</th><td>0.667</td><td>6.156</td><td>79.511</td><td>2138.333</td><td>24035.467</td><td>5252.027</td></tr>	
 <tr></tr>								
-Low Card	LimitedBTree	-0.022	1.467	-3.556	-29.067	-76.133	-21.462	
-	Hamming	0.511	0.622	8.578	318.178	26196.178	5304.813	
-	Btree	16.533	138.489	1156.489	13925.756	94352.711	21917.996	
-	Bloofi	-0.100	3.300	48.800	1533.800	18872.400	4091.640	
-
+<tr><th>Low Card.</th></th>Limited</th><td>-0.022</td><td>1.467</td><td>-3.556</td><td>-29.067</td><td>-76.133</td><td>-21.462</td></tr>	
+<tr><th></th><th>Hamming</th><td>0.511</td><td>0.622</td><td>8.578</td><td>318.178</td><td>26196.178</td><td>5304.813</td></tr>	
+<tr><th></th><th>Decomposed</th><td>16.533</td><td>138.489</td><td>1156.489</td><td>13925.756</td><td>94352.711</td><td>21917.996</td></tr>	
+<tr><th></th><th>Bloofi</th><td>-0.100</td><td>3.300</td><td>48.800</td><td>1533.800</td><td>18872.400</td><td>4091.640</td></tr>	
 </table>
 
 We note that the Decomposed index works well when searching with complete filters but falls off for larger indexes and that Bloofi performs well in the 100 to 1000 filter index size though not when searching with high cardinality fractional filters. The Hamming search starts off close to linear and increases at a lower rate than Bloofi until the 10<sup>6</sup> tests.
